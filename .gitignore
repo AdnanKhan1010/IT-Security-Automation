@@ -1,0 +1,81 @@
+# ============================================================
+# IT Security Automation — .gitignore
+# ============================================================
+
+# ----- Secrets & credentials (NEVER commit these) -----------
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.crt
+*.cer
+secrets/
+credentials/
+*_secret*
+*_token*
+*client_secret*
+config.local.*
+
+# ----- Log files --------------------------------------------
+logs/
+*.log
+*.log.*
+/var/log/
+
+# ----- PowerShell -------------------------------------------
+# Module caches
+~/.local/share/powershell/
+PSGetModuleInfo.xml
+
+# Test result files
+TestResults.xml
+*.TestResults.xml
+
+# Build output
+/out/
+/bin/
+/obj/
+
+# ----- macOS ------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# ----- Windows ----------------------------------------------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ----- IDE / Editor -----------------------------------------
+.vscode/settings.json
+.vscode/launch.json
+.vscode/*.code-snippets
+.idea/
+*.suo
+*.user
+*.sln.docstates
+*.swp
+*.swo
+*~
+
+# ----- Temporary & output files -----------------------------
+*.tmp
+*.bak
+*.orig
+/output/
+/temp/
+/tmp/
+
+# ----- CSV exports (may contain PII) -----------------------
+# Comment out specific lines if you DO want to track sample CSVs
+exports/*.csv
+compliance/exports/*.csv
+# Keep template CSVs — they contain no real data
+!docs/templates/*.csv

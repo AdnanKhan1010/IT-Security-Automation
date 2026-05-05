@@ -1,0 +1,37 @@
+// ============================================================
+// Hunting: Suspicious PowerShell Execution
+// Description: Detects encoded/obfuscated PowerShell, AMSI bypass
+//              attempts, and suspicious download cradles.
+// Severity: High
+// MITRE ATT&CK: T1059.001 - Command and Scripting Interpreter: PowerShell
+// Author: IT Security Team
+// Last Updated: 2025-01-01
+// ============================================================
+
+DeviceProcessEvents
+| where Timestamp > ago(24h)
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where
+    // Encoded command
+    ProcessCommandLine has_any ("-EncodedCommand", "-enc ", "-ec ")
+    // Download cradles
+    or ProcessCommandLine has_any ("DownloadString", "DownloadFile", "WebClient", "Invoke-WebRequest", "iwr ", "curl ", "wget ")
+    // AMSI bypass patterns
+    or ProcessCommandLine has_any ("amsiInitFailed", "AmsiScanBuffer", "amsiContext", "[Ref].Assembly")
+    // Execution policy bypass
+    or ProcessCommandLine has_any ("-ExecutionPolicy Bypass", "-ep bypass", "Unrestricted")
+    // Hidden window / no profile
+    or ProcessCommandLine has_any ("-WindowStyle Hidden", "-NonInteractive", "-NoProfile", "-nop ")
+    // Reflection / type loading
+    or ProcessCommandLine has_any ("Reflection.Assembly", "System.Runtime", "[System.Convert]")
+| project
+    Timestamp,
+    DeviceName,
+    AccountName,
+    AccountDomain,
+    InitiatingProcessFileName,
+    InitiatingProcessCommandLine,
+    ProcessCommandLine,
+    FolderPath,
+    SHA256
+| order by Timestamp desc

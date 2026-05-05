@@ -1,0 +1,95 @@
+name: Lint — PowerShell & Bash
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+
+  # ──────────────────────────────────────────────
+  # PowerShell linting via PSScriptAnalyzer
+  # ──────────────────────────────────────────────
+  psscriptanalyzer:
+    name: PSScriptAnalyzer
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: Run PSScriptAnalyzer on all .ps1 files
+        shell: pwsh
+        run: |
+          $results = Get-ChildItem -Recurse -Filter "*.ps1" |
+            Invoke-ScriptAnalyzer -Settings PSGallery -Severity Warning, Error
+
+          if ($results) {
+            $results | Format-Table -AutoSize
+            Write-Error "PSScriptAnalyzer found $($results.Count) issue(s). Fix before merging."
+            exit 1
+          } else {
+            Write-Host "PSScriptAnalyzer: all clear." -ForegroundColor Green
+          }
+
+  # ──────────────────────────────────────────────
+  # Bash linting via ShellCheck
+  # ──────────────────────────────────────────────
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: sudo apt-get install -y shellcheck
+
+      - name: Run ShellCheck on all .sh files
+        run: |
+          FILES=$(find . -name "*.sh" -not -path "./.git/*")
+
+          if [ -z "$FILES" ]; then
+            echo "No shell scripts found."
+            exit 0
+          fi
+
+          FAILED=0
+          for f in $FILES; do
+            echo "Checking: $f"
+            shellcheck --severity=warning "$f" || FAILED=1
+          done
+
+          if [ "$FAILED" -eq 1 ]; then
+            echo "ShellCheck found issues. Fix before merging."
+            exit 1
+          else
+            echo "ShellCheck: all clear."
+          fi
+
+  # ──────────────────────────────────────────────
+  # Summary gate — both jobs must pass
+  # ──────────────────────────────────────────────
+  lint-gate:
+    name: Lint gate
+    needs: [psscriptanalyzer, shellcheck]
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+      - name: Check all lint jobs passed
+        run: |
+          if [ "${{ needs.psscriptanalyzer.result }}" != "success" ] || \
+             [ "${{ needs.shellcheck.result }}" != "success" ]; then
+            echo "One or more lint jobs failed. PR cannot be merged."
+            exit 1
+          fi
+          echo "All lint checks passed."

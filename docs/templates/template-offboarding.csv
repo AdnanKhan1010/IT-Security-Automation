@@ -1,0 +1,3 @@
+UserPrincipalName,LastWorkingDay,ConvertMailboxToShared,WipeDevices,GracePeriodDays,ManagerUPN,TicketNumber
+john.smith@contoso.com,2025-02-28,true,true,0,manager@contoso.com,INC0012345
+jane.doe@contoso.com,2025-03-15,false,true,7,manager@contoso.com,INC0012346

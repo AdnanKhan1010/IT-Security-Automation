@@ -1,0 +1,36 @@
+// ============================================================
+// Hunting: Lateral Movement — Pass the Hash / Remote Execution
+// Description: Detects PsExec, WMI remote execution, and SMB
+//              lateral movement indicators.
+// Severity: Critical
+// MITRE ATT&CK: T1021.002 (SMB/WinRM), T1047 (WMI), T1570 (Lateral Tool Transfer)
+// Author: IT Security Team
+// Last Updated: 2025-01-01
+// ============================================================
+
+// -- Remote execution via PsExec / similar tools
+let RemoteExecIndicators = DeviceProcessEvents
+| where Timestamp > ago(24h)
+| where
+    FileName has_any ("psexec", "psexesvc", "paexec", "remcom")
+    or (InitiatingProcessFileName == "services.exe" and FolderPath contains @"\Windows\PSEXESVC")
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName, Type = "RemoteExec";
+
+// -- WMI-based lateral movement
+let WmiLateral = DeviceProcessEvents
+| where Timestamp > ago(24h)
+| where InitiatingProcessFileName == "WmiPrvSE.exe"
+    and FileName in~ ("cmd.exe", "powershell.exe", "pwsh.exe", "cscript.exe", "wscript.exe", "mshta.exe")
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName, Type = "WmiLateral";
+
+// -- Unusual SMB connections (admin shares)
+let SmbAdminShares = DeviceNetworkEvents
+| where Timestamp > ago(24h)
+| where RemotePort == 445
+    and (RemoteUrl has_any ("\\ADMIN$", "\\C$", "\\IPC$") or InitiatingProcessFileName in~ ("cmd.exe","powershell.exe"))
+| project Timestamp, DeviceName, InitiatingProcessFileName, RemoteIP, RemoteUrl, Type = "SmbAdminShare";
+
+// -- Combine and output
+union RemoteExecIndicators, WmiLateral
+| order by Timestamp desc
+| project Timestamp, Type, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName
